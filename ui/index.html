@@ -1,0 +1,262 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>BiBoBot - ETH Trading Dashboard</title>
+    <link rel="stylesheet" href="styles.css">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chartjs-adapter-date-fns@3.0.0/dist/chartjs-adapter-date-fns.bundle.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chartjs-plugin-zoom@2.0.1/dist/chartjs-plugin-zoom.min.js"></script>
+    <!-- Try multiple CDN sources for financial chart library -->
+    <!-- Financial chart library - we'll use manual implementation instead -->
+    <script>
+        // Skip loading external financial library - we use manual bar chart implementation
+        console.log('Using manual candlestick implementation (no external library needed)');
+    </script>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>BiBoBot Trading Dashboard</h1>
+            <div class="status-indicator">
+                <span id="bot-status" class="status-badge">Connecting...</span>
+                <span id="strategy-type" class="strategy-badge">-</span>
+                <span id="last-update" class="update-time"></span>
+                <div class="update-interval-control">
+                    <label for="update-interval-input">Update:</label>
+                    <input type="number" id="update-interval-input" min="1" max="60" value="3" step="1" />
+                    <span>seconds</span>
+                    <span id="update-interval-display" class="interval-display">3s</span>
+                </div>
+            </div>
+        </header>
+
+        <!-- Main Dashboard Grid -->
+        <div class="dashboard-grid">
+            <!-- Portfolio Overview -->
+            <div class="card portfolio-card">
+                <h2>Portfolio Overview</h2>
+                <div class="portfolio-metrics">
+                    <div class="metric">
+                        <label>Current Price</label>
+                        <div class="value" id="current-price">$0.00</div>
+                    </div>
+                    <div class="metric">
+                        <label>Portfolio Value</label>
+                        <div class="value" id="portfolio-value">$0.00</div>
+                    </div>
+                    <div class="metric">
+                        <label>Total P&L</label>
+                        <div class="value" id="total-pnl">$0.00</div>
+                        <div class="percent" id="pnl-percent">0.00%</div>
+                    </div>
+                    <div class="metric">
+                        <label>USDT Balance</label>
+                        <div class="value" id="usdt-balance">$0.00</div>
+                    </div>
+                    <div class="metric">
+                        <label id="base-asset-label">Asset Balance</label>
+                        <div class="value" id="btc-balance">0.000000</div>
+                    </div>
+                    <div class="metric">
+                        <label>Iterations</label>
+                        <div class="value" id="iterations">0</div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Goal Progress -->
+            <div class="card goal-card">
+                <h2>Trading Goal</h2>
+                <div id="goal-info">
+                    <div class="no-goal">No goal set</div>
+                </div>
+            </div>
+
+            <!-- Current Position -->
+            <div class="card position-card">
+                <h2>Current Position</h2>
+                <div id="position-info">
+                    <div class="no-position">No active position</div>
+                </div>
+            </div>
+
+            <!-- Trade History -->
+            <div class="card trades-card">
+                <h2>Trade History</h2>
+                <div class="table-container">
+                    <table id="trades-table">
+                        <thead>
+                            <tr>
+                                <th>Time</th>
+                                <th>Type</th>
+                                <th>Price</th>
+                                <th id="amount-header">Amount</th>
+                                <th>Amount (USDT)</th>
+                                <th>Profit</th>
+                                <th>Profit %</th>
+                                <th>Potential Profit</th>
+                                <th>Potential Profit %</th>
+                                <th>Action</th>
+                            </tr>
+                        </thead>
+                        <tbody id="trades-body">
+                            <tr><td colspan="10" class="no-data">No trades yet</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- Market News -->
+            <div class="card news-card">
+                <h2>Market News</h2>
+                <div class="news-sentiment" id="news-sentiment">Disabled</div>
+                <div class="news-meta">
+                    <span id="news-label">No data</span>
+                    <span id="news-last-updated">-</span>
+                </div>
+                <ul id="news-headlines" class="news-headlines">
+                    <li class="news-placeholder">Connect a NewsAPI key to view live sentiment.</li>
+                </ul>
+            </div>
+
+            <!-- Orderbook & Market Data -->
+            <!--
+            <div class="card orderbook-card">
+                <h2>Orderbook & Market Data</h2>
+                <div id="orderbook-info">
+                    <div class="orderbook-metrics">
+                        <div class="orderbook-metric">
+                            <label>Best Bid</label>
+                            <div class="orderbook-value bid-value" id="best-bid">-</div>
+                        </div>
+                        <div class="orderbook-metric">
+                            <label>Best Ask</label>
+                            <div class="orderbook-value ask-value" id="best-ask">-</div>
+                        </div>
+                        <div class="orderbook-metric">
+                            <label>Spread</label>
+                            <div class="orderbook-value" id="spread">-</div>
+                            <div class="orderbook-value-small" id="spread-percent">-</div>
+                        </div>
+                        <div class="orderbook-metric">
+                            <label>Mid Price</label>
+                            <div class="orderbook-value" id="mid-price">-</div>
+                        </div>
+                    </div>
+                    <div id="spread-warning" class="spread-warning hidden"></div>
+                </div>
+            </div>
+            -->
+
+            <!-- Technical Indicators -->
+            <div class="card indicators-card">
+                <h2>Technical Indicators</h2>
+                <div class="indicators-grid">
+                    <div class="indicator">
+                        <label>RSI</label>
+                        <div class="indicator-value" id="rsi">-</div>
+                        <div class="indicator-bar">
+                            <div class="bar-fill" id="rsi-bar"></div>
+                        </div>
+                    </div>
+                    <div class="indicator">
+                        <label>MACD</label>
+                        <div class="indicator-value" id="macd">-</div>
+                    </div>
+                    <div class="indicator">
+                        <label>MACD Signal</label>
+                        <div class="indicator-value" id="macd-signal">-</div>
+                    </div>
+                    <div class="indicator">
+                        <label>EMA Short</label>
+                        <div class="indicator-value" id="ema-short">-</div>
+                    </div>
+                    <div class="indicator">
+                        <label>EMA Long</label>
+                        <div class="indicator-value" id="ema-long">-</div>
+                    </div>
+                    <div class="indicator">
+                        <label>ATR</label>
+                        <div class="indicator-value" id="atr">-</div>
+                        <div class="indicator-value-small" id="atr-percent">-</div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Analytics -->
+            <div class="card analytics-card">
+                <h2>Performance Analytics</h2>
+                <div id="analytics-content">
+                    <div class="analytics-metrics">
+                        <div class="analytics-metric">
+                            <label>Total Trades</label>
+                            <div class="analytics-value" id="total-trades">0</div>
+                        </div>
+                        <div class="analytics-metric">
+                            <label>Win Rate</label>
+                            <div class="analytics-value" id="win-rate">0%</div>
+                        </div>
+                        <div class="analytics-metric">
+                            <label>Profit Factor</label>
+                            <div class="analytics-value" id="profit-factor">0.00</div>
+                        </div>
+                        <div class="analytics-metric">
+                            <label>Avg Profit</label>
+                            <div class="analytics-value" id="avg-profit">$0.00</div>
+                        </div>
+                    </div>
+                    <div id="recommendations"></div>
+                </div>
+            </div>
+
+            <!-- Price Chart -->
+            <div class="card chart-card">
+                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px;">
+                    <h2 style="margin: 0;">Price Chart</h2>
+                    <div class="chart-type-toggle">
+                        <button id="chart-type-line" class="chart-type-btn active">Line</button>
+                        <button id="chart-type-candlestick" class="chart-type-btn">Candlestick</button>
+                    </div>
+                </div>
+                <div class="chart-container">
+                    <canvas id="price-chart"></canvas>
+                </div>
+            </div>
+
+            <!-- Trading Signal -->
+            <div class="card signal-card">
+                <h2>Trading Signal</h2>
+                <div id="signal-display">
+                    <div class="signal-badge" id="signal-badge">HOLD</div>
+                    <div class="signal-scores">
+                        <div class="score">
+                            <label>BUY Score</label>
+                            <div class="score-value buy-score" id="buy-score">0.00</div>
+                        </div>
+                        <div class="score">
+                            <label>SELL Score</label>
+                            <div class="score-value sell-score" id="sell-score">0.00</div>
+                        </div>
+                    </div>
+                    <div id="signal-reasons"></div>
+                </div>
+                
+                <div class="signal-manual-trades">
+                    <h3>Manual Trades</h3>
+                    <p class="manual-trade-note">Each click executes a $100 market order using the paper balance.</p>
+                    <div class="manual-button-group">
+                        <button id="manual-buy-btn" class="trade-button buy">Buy $100</button>
+                        <button id="manual-sell-btn" class="trade-button sell">Sell $100</button>
+                    </div>
+                    <div id="manual-trade-status" class="manual-trade-status"></div>
+                </div>
+            </div>
+
+        </div>
+    </div>
+
+    <script src="app.js"></script>
+</body>
+</html>
